@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Precision Drafting Demo</title>
+  <style>
+    :root {
+      --app-bg: #F7F8F8;
+      --panel: #FFFFFF;
+      --grid: #D8DDDF;
+      --text: #2F363A;
+      --muted: #7B858B;
+      --border: #E8ECEE;
+      --hover: #C9D1D5;
+      --selected: #F3F6F7;
+      --black: #111417;
+      --red: #D64032;
+      --blue: #2563C9;
+      --paper: #FFFFFF;
+      --backdrop: #F7F8F8;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--app-bg);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 64px 1fr;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: auto minmax(220px, 1fr) auto;
+      align-items: center;
+      gap: 18px;
+      padding: 0 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+
+    .mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      background: var(--selected);
+    }
+
+    .mark svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.1;
+    }
+
+    .canvas-select {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: min(460px, 100%);
+      max-width: 560px;
+      width: 100%;
+      padding: 6px;
+      background: var(--selected);
+      border: 1px solid var(--border);
+    }
+
+    .select-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      padding-left: 8px;
+      white-space: nowrap;
+    }
+
+    select {
+      width: 100%;
+      height: 36px;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 0;
+      padding: 0 12px;
+      outline: none;
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-button,
+    .text-button,
+    .mode-button,
+    .swatch,
+    .stepper {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    .icon-button:hover,
+    .text-button:hover,
+    .mode-button:hover,
+    .swatch:hover,
+    .stepper:hover {
+      border-color: var(--hover);
+      background: var(--selected);
+    }
+
+    .icon-button {
+      width: 36px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+
+    .icon-button svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .text-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .text-button svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr) 264px;
+      min-height: 0;
+    }
+
+    .tool-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 12px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+    }
+
+    .rail-divider {
+      width: 28px;
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .tool-rail .icon-button.active,
+    .mode-button.active,
+    .swatch.active {
+      background: var(--selected);
+      border-color: var(--hover);
+      box-shadow: inset 0 0 0 1px var(--hover);
+    }
+
+    .stage {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background:
+        linear-gradient(90deg, rgba(216, 221, 223, 0.42) 1px, transparent 1px),
+        linear-gradient(rgba(216, 221, 223, 0.42) 1px, transparent 1px),
+        var(--backdrop);
+      background-size: 24px 24px;
+    }
+
+    .stage-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 50px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      min-width: 0;
+    }
+
+    .breadcrumb strong {
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .zoom-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .preview-wrap {
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .paper-frame {
+      width: min(72vh, 76vw);
+      max-width: 680px;
+      min-width: 320px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 70px rgba(47, 54, 58, 0.10);
+    }
+
+    .draft-svg {
+      width: 88%;
+      height: 88%;
+      overflow: visible;
+    }
+
+    .grid-line {
+      stroke: var(--grid);
+      stroke-width: 1;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .crease-black {
+      stroke: var(--black);
+    }
+
+    .crease-red {
+      stroke: var(--red);
+    }
+
+    .crease-blue {
+      stroke: var(--blue);
+    }
+
+    .crease {
+      stroke-width: 3.2;
+      stroke-linecap: square;
+      fill: none;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .node {
+      fill: var(--panel);
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .side-panel {
+      display: grid;
+      align-content: start;
+      gap: 18px;
+      padding: 16px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow: auto;
+    }
+
+    .panel-section {
+      display: grid;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-section:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: none;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-button {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .mode-button svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: 0 0 auto;
+    }
+
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .swatch {
+      position: relative;
+      height: 40px;
+      min-width: 0;
+      padding: 5px;
+    }
+
+    .swatch::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--swatch-color);
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-label {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .control-label strong {
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .control-label span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .stepper-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper {
+      width: 30px;
+      height: 30px;
+      min-height: 30px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .size-value {
+      width: 42px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      background: var(--selected);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .color-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .color-card {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      background: var(--selected);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .color-card.active {
+      border-color: var(--hover);
+      box-shadow: inset 0 0 0 1px var(--hover);
+    }
+
+    .color-chip {
+      height: 34px;
+      border: 1px solid var(--border);
+      background: var(--chip-color);
+    }
+
+    .color-card span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .status-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-item strong {
+      color: var(--text);
+      font-weight: 750;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-rows: auto 1fr;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 14px;
+      }
+
+      .canvas-select {
+        min-width: 0;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+      }
+
+      .workspace {
+        grid-template-columns: 58px minmax(0, 1fr);
+      }
+
+      .side-panel {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        border-left: 0;
+        border-top: 1px solid var(--border);
+      }
+
+      .stage {
+        min-height: 560px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .brand {
+        min-width: 0;
+      }
+
+      .top-actions {
+        flex-wrap: wrap;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .tool-rail {
+        flex-direction: row;
+        justify-content: flex-start;
+        overflow-x: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .rail-divider {
+        width: 1px;
+        height: 28px;
+        margin: 0 2px;
+        flex: 0 0 auto;
+      }
+
+      .stage {
+        min-height: 480px;
+      }
+
+      .stage-strip {
+        height: auto;
+        min-height: 50px;
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px;
+      }
+
+      .preview-wrap {
+        padding: 18px;
+      }
+
+      .paper-frame {
+        width: min(86vw, 480px);
+        min-width: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Precision Drafting identity">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 3h18v18H3z" fill="none" stroke="#D8DDDF" stroke-width="1.4"></path>
+            <path d="M3 3l18 18M21 3 3 21" stroke="#2F363A" stroke-width="1.7" fill="none"></path>
+            <path d="M12 3v18M3 12h18" stroke="#D8DDDF" stroke-width="1.2" fill="none"></path>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">Unfolder</div>
+          <div class="brand-subtitle">Precision Drafting</div>
+        </div>
+      </div>
+
+      <label class="canvas-select">
+        <span class="select-label">Canvas</span>
+        <select aria-label="Canvas selector">
+          <option>Traditional Base - 12 x 12</option>
+          <option>Diagonal Drill - 16 x 16</option>
+          <option>Memory Sprint - 8 x 8</option>
+        </select>
+      </label>
+
+      <div class="top-actions">
+        <button class="icon-button" type="button" title="Undo" aria-label="Undo">
+          <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>
+        </button>
+        <button class="icon-button" type="button" title="Redo" aria-label="Redo">
+          <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"></path><path d="M20 9H10a6 6 0 0 0 0 12h3"></path></svg>
+        </button>
+        <button class="text-button" type="button">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
+          Export
+        </button>
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="Drafting workspace">
+      <nav class="tool-rail" aria-label="Compact tool rail">
+        <button class="icon-button active" type="button" title="Draw segment" aria-label="Draw segment" data-toggle-group="tool">
+          <svg viewBox="0 0 24 24"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"></path><path d="m14 7 3 3"></path></svg>
+        </button>
+        <button class="icon-button" type="button" title="Cycle fold" aria-label="Cycle fold" data-toggle-group="tool">
+          <svg viewBox="0 0 24 24"><path d="M17 2v5h-5"></path><path d="M7 22v-5h5"></path><path d="M20 12a8 8 0 0 0-13.5-5.8L4 8.7"></path><path d="M4 12a8 8 0 0 0 13.5 5.8L20 15.3"></path></svg>
+        </button>
+        <button class="icon-button" type="button" title="Erase" aria-label="Erase" data-toggle-group="tool">
+          <svg viewBox="0 0 24 24"><path d="m7 21-4-4L15 5a2.8 2.8 0 0 1 4 4L7 21z"></path><path d="M12 10l6 6"></path><path d="M7 21h13"></path></svg>
+        </button>
+        <div class="rail-divider" aria-hidden="true"></div>
+        <button class="icon-button" type="button" title="Pan" aria-label="Pan" data-toggle-group="tool">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20"></path><path d="m5 9 7-7 7 7"></path><path d="m5 15 7 7 7-7"></path></svg>
+        </button>
+        <button class="icon-button" type="button" title="Inspect" aria-label="Inspect" data-toggle-group="tool">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        </button>
+      </nav>
+
+      <section class="stage" aria-label="Grid preview stage">
+        <div class="stage-strip">
+          <div class="breadcrumb">
+            <strong>Practice Sheet</strong>
+            <span>/</span>
+            <span>Mountain and valley memory pass</span>
+          </div>
+          <div class="zoom-cluster" aria-label="Zoom controls">
+            <button class="icon-button" type="button" title="Zoom out" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14"></path></svg>
+            </button>
+            <span>112%</span>
+            <button class="icon-button" type="button" title="Zoom in" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-wrap">
+          <div class="paper-frame">
+            <svg class="draft-svg" viewBox="0 0 480 480" role="img" aria-label="Origami memorization grid preview with square cells and colored diagonal segments">
+              <defs>
+                <pattern id="minorGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M40 0H0V40" class="grid-line"></path>
+                </pattern>
+              </defs>
+              <rect x="0" y="0" width="480" height="480" fill="url(#minorGrid)"></rect>
+              <g class="grid-line">
+                <path d="M0 0H480V480H0Z"></path>
+                <path d="M120 0V480M240 0V480M360 0V480"></path>
+                <path d="M0 120H480M0 240H480M0 360H480"></path>
+              </g>
+
+              <g class="crease crease-black">
+                <path d="M0 0 120 120"></path>
+                <path d="M120 120 240 240"></path>
+                <path d="M280 80 400 200"></path>
+                <path d="M80 400 200 280"></path>
+                <path d="M240 240 360 360"></path>
+              </g>
+              <g class="crease crease-red">
+                <path d="M480 0 360 120"></path>
+                <path d="M360 120 240 240"></path>
+                <path d="M40 200 160 320"></path>
+                <path d="M320 320 440 440"></path>
+              </g>
+              <g class="crease crease-blue">
+                <path d="M0 480 120 360"></path>
+                <path d="M120 360 240 240"></path>
+                <path d="M240 240 360 120"></path>
+                <path d="M200 40 80 160"></path>
+                <path d="M400 280 280 400"></path>
+              </g>
+
+              <g>
+                <circle class="node crease-black" cx="240" cy="240" r="6"></circle>
+                <circle class="node crease-red" cx="360" cy="120" r="5"></circle>
+                <circle class="node crease-blue" cx="120" cy="360" r="5"></circle>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="Drafting controls">
+        <section class="panel-section">
+          <div class="section-title">Brush <span>active stroke</span></div>
+          <div class="mode-grid">
+            <button class="mode-button active" type="button" data-toggle-group="mode">
+              <svg viewBox="0 0 24 24"><path d="M4 20h16"></path><path d="m6 16 8-8 4 4-8 8H6z"></path></svg>
+              Brush
+            </button>
+            <button class="mode-button" type="button" data-toggle-group="mode">
+              <svg viewBox="0 0 24 24"><path d="M17 2v5h-5"></path><path d="M7 22v-5h5"></path><path d="M20 12a8 8 0 0 0-13.5-5.8"></path><path d="M4 12a8 8 0 0 0 13.5 5.8"></path></svg>
+              Cycle
+            </button>
+          </div>
+          <div class="swatch-row" aria-label="Fold color swatches">
+            <button class="swatch active" type="button" style="--swatch-color: #111417" aria-label="Black fold" data-toggle-group="swatch"></button>
+            <button class="swatch" type="button" style="--swatch-color: #D64032" aria-label="Red fold" data-toggle-group="swatch"></button>
+            <button class="swatch" type="button" style="--swatch-color: #2563C9" aria-label="Blue fold" data-toggle-group="swatch"></button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">Grid <span>square cells</span></div>
+          <div class="control-row">
+            <div class="control-label">
+              <strong>Columns</strong>
+              <span>memory grid width</span>
+            </div>
+            <div class="stepper-group" aria-label="Column controls">
+              <button class="stepper" type="button" aria-label="Decrease columns">-</button>
+              <div class="size-value">12</div>
+              <button class="stepper" type="button" aria-label="Increase columns">+</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-label">
+              <strong>Rows</strong>
+              <span>memory grid height</span>
+            </div>
+            <div class="stepper-group" aria-label="Row controls">
+              <button class="stepper" type="button" aria-label="Decrease rows">-</button>
+              <div class="size-value">12</div>
+              <button class="stepper" type="button" aria-label="Increase rows">+</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">Colors <span>surface</span></div>
+          <div class="color-pair">
+            <button class="color-card active" type="button" data-toggle-group="surface">
+              <span>Paper</span>
+              <div class="color-chip" style="--chip-color: #FFFFFF"></div>
+            </button>
+            <button class="color-card" type="button" data-toggle-group="surface">
+              <span>Background</span>
+              <div class="color-chip" style="--chip-color: #F7F8F8"></div>
+            </button>
+          </div>
+          <div class="color-pair">
+            <button class="color-card" type="button" data-toggle-group="tone">
+              <span>Cool</span>
+              <div class="color-chip" style="--chip-color: #F3F6F7"></div>
+            </button>
+            <button class="color-card active" type="button" data-toggle-group="tone">
+              <span>Draft</span>
+              <div class="color-chip" style="--chip-color: #E8ECEE"></div>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">Sheet <span>preview</span></div>
+          <div class="status-list">
+            <div class="status-item"><span>Segments</span><strong>17</strong></div>
+            <div class="status-item"><span>Intersections</span><strong>4</strong></div>
+            <div class="status-item"><span>Accuracy</span><strong>96%</strong></div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll("[data-toggle-group]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const group = button.dataset.toggleGroup;
+        document.querySelectorAll(`[data-toggle-group="${group}"]`).forEach((peer) => {
+          peer.classList.remove("active");
+        });
+        button.classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>

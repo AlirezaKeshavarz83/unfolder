@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiet Workshop Identity Demo</title>
+  <style>
+    :root {
+      --app-bg: #F6F1E8;
+      --panel: #FFFDF8;
+      --border: #D8CBB8;
+      --text: #2F2B26;
+      --secondary: #8A7B68;
+      --sage: #7B8F78;
+      --brass: #C7A86B;
+      --red: #C84A3F;
+      --blue: #2F6FA3;
+      --black: #2F2B26;
+      --shadow: 0 18px 42px rgba(47, 43, 38, 0.10);
+      --radius: 8px;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(216, 203, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(216, 203, 184, 0.18) 1px, transparent 1px),
+        var(--app-bg);
+      background-size: 34px 34px;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 18px;
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .sidebar,
+    .workspace {
+      background: rgba(255, 253, 248, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 36px);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .brand {
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .fold-icon {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: linear-gradient(135deg, #fff 0 49%, rgba(199, 168, 107, 0.30) 50% 100%);
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .fold-icon::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-left: 2px solid var(--sage);
+      transform: rotate(45deg);
+      transform-origin: center;
+      opacity: 0.9;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .canvas-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 14px 10px;
+    }
+
+    .canvas-header h2,
+    .panel-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--secondary);
+    }
+
+    .new-button,
+    .icon-button,
+    .export-button,
+    .segment-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--panel);
+      min-height: 36px;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .new-button {
+      width: 36px;
+      font-size: 20px;
+      line-height: 1;
+      color: var(--sage);
+    }
+
+    .new-button:hover,
+    .icon-button:hover,
+    .export-button:hover,
+    .segment-button:hover {
+      border-color: var(--sage);
+      box-shadow: 0 8px 20px rgba(47, 43, 38, 0.10);
+      transform: translateY(-1px);
+    }
+
+    .canvas-list {
+      display: grid;
+      gap: 10px;
+      padding: 0 14px 14px;
+    }
+
+    .canvas-item {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 248, 0.78);
+    }
+
+    .canvas-item.active {
+      border-color: var(--sage);
+      background: #FBFAF4;
+      box-shadow: inset 3px 0 0 var(--sage);
+    }
+
+    .thumb {
+      width: 52px;
+      height: 52px;
+      border: 1px solid var(--border);
+      background: #fffaf0;
+    }
+
+    .thumb svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-name {
+      min-width: 0;
+    }
+
+    .canvas-name strong {
+      display: block;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canvas-name span {
+      display: block;
+      margin-top: 3px;
+      color: var(--secondary);
+      font-size: 12px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      color: var(--secondary);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-height: calc(100vh - 36px);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 253, 248, 0.96);
+    }
+
+    .document-title {
+      min-width: 0;
+    }
+
+    .document-title h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 760;
+    }
+
+    .document-title p {
+      margin: 4px 0 0;
+      color: var(--secondary);
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .tool-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #F9F5EC;
+    }
+
+    .icon-button {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .icon-button.active,
+    .segment-button.active {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      display: block;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      background: var(--swatch);
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(47, 43, 38, 0.18);
+    }
+
+    .swatch.active {
+      border-color: var(--panel);
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
+
+    .export-button {
+      gap: 8px;
+      padding: 0 13px;
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      min-height: 0;
+    }
+
+    .preview-wrap {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 28px;
+      background:
+        radial-gradient(circle at center, rgba(199, 168, 107, 0.13), transparent 42%),
+        var(--app-bg);
+    }
+
+    .preview-shell {
+      width: min(72vh, 76vw, 720px);
+      max-width: 100%;
+      aspect-ratio: 1;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #FFF7E9;
+      box-shadow: 0 28px 70px rgba(47, 43, 38, 0.15);
+    }
+
+    .grid-preview {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #FFFDF8;
+    }
+
+    .grid-line {
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .fold {
+      fill: none;
+      stroke-linecap: round;
+      stroke-width: 6;
+    }
+
+    .fold.black {
+      stroke: var(--black);
+    }
+
+    .fold.red {
+      stroke: var(--red);
+    }
+
+    .fold.blue {
+      stroke: var(--blue);
+    }
+
+    .fold.sage {
+      stroke: var(--sage);
+    }
+
+    .cell-fill {
+      fill: rgba(199, 168, 107, 0.13);
+    }
+
+    .settings {
+      border-left: 1px solid var(--border);
+      background: rgba(255, 253, 248, 0.82);
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .settings-section {
+      padding: 0 0 18px;
+      margin: 0 0 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-section:last-child {
+      border-bottom: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 12px 0 8px;
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .segment-control {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .segment-button {
+      min-width: 0;
+      min-height: 38px;
+      padding: 0 8px;
+      background: var(--panel);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 52px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--sage);
+    }
+
+    .value-box,
+    .select-box {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--text);
+      text-align: center;
+    }
+
+    .select-box {
+      padding: 0 10px;
+      text-align: left;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .color-card {
+      display: grid;
+      place-items: center;
+      min-height: 58px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--chip);
+      cursor: pointer;
+    }
+
+    .color-card.active {
+      border-color: var(--sage);
+      box-shadow: inset 0 0 0 2px rgba(123, 143, 120, 0.35);
+    }
+
+    .color-card span {
+      width: 22px;
+      height: 22px;
+      border: 1px solid rgba(47, 43, 38, 0.22);
+      border-radius: 50%;
+      background: var(--dot);
+    }
+
+    .meta-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--secondary);
+      font-size: 13px;
+    }
+
+    .meta-item strong {
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        min-height: 0;
+      }
+
+      .canvas-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .workspace {
+        min-height: 720px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        padding: 10px;
+        gap: 10px;
+      }
+
+      .topbar,
+      .stage {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+
+      .settings {
+        border-left: 0;
+        border-top: 1px solid var(--border);
+      }
+
+      .canvas-list {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-wrap {
+        padding: 16px;
+      }
+
+      .preview-shell {
+        width: min(88vw, 560px);
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Quiet Workshop origami grid prototype">
+    <aside class="sidebar" aria-label="Canvas list">
+      <section class="brand">
+        <div class="brand-mark">
+          <span class="fold-icon" aria-hidden="true"></span>
+          <span>Quiet Workshop</span>
+        </div>
+        <p>A tactile identity study for memorizing origami fold grids with calm tools, warm paper, and precise color memory.</p>
+      </section>
+
+      <div class="canvas-header">
+        <h2>Canvases</h2>
+        <button class="new-button" type="button" aria-label="New canvas">+</button>
+      </div>
+
+      <section class="canvas-list" aria-label="Saved canvases">
+        <article class="canvas-item active">
+          <div class="thumb" aria-hidden="true">
+            <svg viewBox="0 0 52 52">
+              <path d="M0 17.33H52M0 34.66H52M17.33 0V52M34.66 0V52" stroke="#D8CBB8" stroke-width="1"/>
+              <path d="M4 4L48 48" stroke="#2F2B26" stroke-width="3" stroke-linecap="round"/>
+              <path d="M48 4L28 24" stroke="#C84A3F" stroke-width="3" stroke-linecap="round"/>
+              <path d="M5 48L24 29" stroke="#2F6FA3" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="canvas-name">
+            <strong>Morning crane</strong>
+            <span>6 x 6 · 14 folds</span>
+          </div>
+        </article>
+
+        <article class="canvas-item">
+          <div class="thumb" aria-hidden="true">
+            <svg viewBox="0 0 52 52">
+              <path d="M0 13H52M0 26H52M0 39H52M13 0V52M26 0V52M39 0V52" stroke="#D8CBB8" stroke-width="1"/>
+              <path d="M4 26L26 4" stroke="#2F6FA3" stroke-width="3" stroke-linecap="round"/>
+              <path d="M26 48L48 26" stroke="#2F2B26" stroke-width="3" stroke-linecap="round"/>
+              <path d="M4 4L48 48" stroke="#C84A3F" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="canvas-name">
+            <strong>Valley drill</strong>
+            <span>8 x 8 · 21 folds</span>
+          </div>
+        </article>
+
+        <article class="canvas-item">
+          <div class="thumb" aria-hidden="true">
+            <svg viewBox="0 0 52 52">
+              <path d="M0 26H52M26 0V52" stroke="#D8CBB8" stroke-width="1"/>
+              <path d="M4 4L48 48M48 4L4 48" stroke="#7B8F78" stroke-width="3" stroke-linecap="round"/>
+              <path d="M26 4L48 26" stroke="#C84A3F" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="canvas-name">
+            <strong>Base warmup</strong>
+            <span>4 x 4 · 7 folds</span>
+          </div>
+        </article>
+      </section>
+
+      <div class="sidebar-footer">
+        Prototype surface only. Interactions demonstrate state, not persistence.
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Grid workshop">
+      <header class="topbar">
+        <div class="document-title">
+          <h1>Morning crane</h1>
+          <p>Color the diagonal segments, then memorize the grid by fold family.</p>
+        </div>
+
+        <nav class="toolbar" aria-label="Primary tools">
+          <div class="tool-group" aria-label="Drawing mode">
+            <button class="icon-button active" type="button" data-toggle-group="tool" aria-label="Brush mode">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20c2.5 0 4-1.5 4-4"/>
+                <path d="M14.5 4.5l5 5L9 20l-5-5z"/>
+                <path d="M13 6l5 5"/>
+              </svg>
+            </button>
+            <button class="icon-button" type="button" data-toggle-group="tool" aria-label="Cycle mode">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M17 2l4 4-4 4"/>
+                <path d="M3 11V9a3 3 0 0 1 3-3h15"/>
+                <path d="M7 22l-4-4 4-4"/>
+                <path d="M21 13v2a3 3 0 0 1-3 3H3"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="tool-group" aria-label="Fold color">
+            <button class="swatch active" type="button" data-toggle-group="swatch" aria-label="Black fold color" style="--swatch: var(--black)"></button>
+            <button class="swatch" type="button" data-toggle-group="swatch" aria-label="Red fold color" style="--swatch: var(--red)"></button>
+            <button class="swatch" type="button" data-toggle-group="swatch" aria-label="Blue fold color" style="--swatch: var(--blue)"></button>
+          </div>
+
+          <button class="export-button" type="button" aria-label="Export sheet">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="M7 10l5 5 5-5"/>
+              <path d="M5 21h14"/>
+            </svg>
+            Export
+          </button>
+        </nav>
+      </header>
+
+      <div class="stage">
+        <section class="preview-wrap" aria-label="Origami grid preview">
+          <div class="preview-shell">
+            <svg class="grid-preview" viewBox="0 0 600 600" role="img" aria-label="Six by six origami grid with colored diagonal fold segments">
+              <rect x="0" y="0" width="600" height="600" fill="#FFFDF8"/>
+              <rect class="cell-fill" x="200" y="100" width="100" height="100"/>
+              <rect class="cell-fill" x="300" y="300" width="100" height="100"/>
+              <rect class="cell-fill" x="100" y="400" width="100" height="100"/>
+              <g>
+                <path class="grid-line" d="M100 0V600M200 0V600M300 0V600M400 0V600M500 0V600"/>
+                <path class="grid-line" d="M0 100H600M0 200H600M0 300H600M0 400H600M0 500H600"/>
+                <rect x="0.5" y="0.5" width="599" height="599" fill="none" stroke="#D8CBB8" stroke-width="1"/>
+              </g>
+              <g aria-hidden="true">
+                <path class="fold black" d="M22 22L178 178"/>
+                <path class="fold blue" d="M200 100L300 0"/>
+                <path class="fold red" d="M300 0L500 200"/>
+                <path class="fold black" d="M100 300L300 500"/>
+                <path class="fold blue" d="M300 500L500 300"/>
+                <path class="fold red" d="M520 80L380 220"/>
+                <path class="fold sage" d="M78 520L220 378"/>
+                <path class="fold black" d="M222 222L378 378"/>
+                <path class="fold blue" d="M422 422L578 578"/>
+                <path class="fold red" d="M22 378L178 222"/>
+              </g>
+              <g fill="#FFFDF8" stroke="#D8CBB8" stroke-width="1">
+                <circle cx="300" cy="300" r="8"/>
+                <circle cx="100" cy="300" r="5"/>
+                <circle cx="500" cy="300" r="5"/>
+                <circle cx="300" cy="100" r="5"/>
+                <circle cx="300" cy="500" r="5"/>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <aside class="settings" aria-label="Grid and color controls">
+          <section class="settings-section">
+            <h2 class="panel-title">Grid Size</h2>
+            <label class="control-label" for="grid-range">
+              <span>Cells</span>
+              <span id="grid-label">6 x 6</span>
+            </label>
+            <div class="range-row">
+              <input id="grid-range" type="range" min="4" max="10" value="6" step="1">
+              <input class="value-box" id="grid-value" type="text" value="6" aria-label="Grid cells" readonly>
+            </div>
+
+            <label class="control-label">Snap</label>
+            <div class="segment-control">
+              <button class="segment-button active" type="button" data-toggle-group="snap">Cell</button>
+              <button class="segment-button" type="button" data-toggle-group="snap">Half</button>
+              <button class="segment-button" type="button" data-toggle-group="snap">Free</button>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <h2 class="panel-title">Paper</h2>
+            <label class="control-label" for="paper-select">Surface</label>
+            <select class="select-box" id="paper-select">
+              <option>Warm rice paper</option>
+              <option>Ivory practice sheet</option>
+              <option>Soft recycled stock</option>
+            </select>
+
+            <label class="control-label">Paper Color</label>
+            <div class="color-row">
+              <button class="color-card active" type="button" data-toggle-group="paper" style="--chip:#FFFDF8;--dot:#FFFDF8" aria-label="Ivory paper"><span></span></button>
+              <button class="color-card" type="button" data-toggle-group="paper" style="--chip:#FFF7E9;--dot:#FFF7E9" aria-label="Warm paper"><span></span></button>
+              <button class="color-card" type="button" data-toggle-group="paper" style="--chip:#EEF1E9;--dot:#EEF1E9" aria-label="Sage paper"><span></span></button>
+            </div>
+
+            <label class="control-label">Background</label>
+            <div class="color-row">
+              <button class="color-card active" type="button" data-toggle-group="background" style="--chip:#F6F1E8;--dot:#F6F1E8" aria-label="Warm workshop background"><span></span></button>
+              <button class="color-card" type="button" data-toggle-group="background" style="--chip:#F3EEE2;--dot:#D8CBB8" aria-label="Neutral background"><span></span></button>
+              <button class="color-card" type="button" data-toggle-group="background" style="--chip:#EEF0EA;--dot:#7B8F78" aria-label="Sage background"><span></span></button>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <h2 class="panel-title">Memory Cues</h2>
+            <div class="meta-list">
+              <div class="meta-item"><span>Black</span><strong>Mountain</strong></div>
+              <div class="meta-item"><span>Red</span><strong>Reverse</strong></div>
+              <div class="meta-item"><span>Blue</span><strong>Valley</strong></div>
+              <div class="meta-item"><span>Review</span><strong>2 min</strong></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const toggleButtons = document.querySelectorAll("[data-toggle-group]");
+
+    toggleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const group = button.dataset.toggleGroup;
+        document.querySelectorAll(`[data-toggle-group="${group}"]`).forEach((peer) => {
+          peer.classList.toggle("active", peer === button);
+        });
+      });
+    });
+
+    const gridRange = document.querySelector("#grid-range");
+    const gridValue = document.querySelector("#grid-value");
+    const gridLabel = document.querySelector("#grid-label");
+
+    gridRange.addEventListener("input", () => {
+      gridValue.value = gridRange.value;
+      gridLabel.textContent = `${gridRange.value} x ${gridRange.value}`;
+    });
+  </script>
+</body>
+</html>

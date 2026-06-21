@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Notebook Demo</title>
+  <style>
+    :root {
+      --paper: #F7F1E4;
+      --app-bg: #ECE3D3;
+      --panel: #FFF9EE;
+      --text: #2B2924;
+      --muted: #756F63;
+      --border: #CFC3AE;
+      --active: #3E6F8F;
+      --black: #1F1F1C;
+      --red: #B94A42;
+      --blue: #356E9B;
+      --hover: #E2D4B9;
+      --shadow: rgba(43, 41, 36, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        linear-gradient(rgba(43, 41, 36, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(43, 41, 36, 0.025) 1px, transparent 1px),
+        var(--app-bg);
+      background-size: 24px 24px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr) 304px;
+      gap: 14px;
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      box-shadow: 0 12px 28px var(--shadow);
+    }
+
+    .sidebar,
+    .settings {
+      display: flex;
+      flex-direction: column;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(247, 241, 228, 0.72);
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .icon-button,
+    .tool-button,
+    .swatch,
+    .export-button,
+    .canvas-item,
+    .stepper button,
+    .chip {
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--panel);
+      transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .icon-button {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .icon-button:hover,
+    .tool-button:hover,
+    .swatch:hover,
+    .export-button:hover,
+    .canvas-item:hover,
+    .stepper button:hover,
+    .chip:hover {
+      background: var(--hover);
+    }
+
+    .canvas-list {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      overflow: auto;
+    }
+
+    .canvas-item {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      min-height: 62px;
+      padding: 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .canvas-item.active {
+      border-color: var(--active);
+      background: rgba(62, 111, 143, 0.11);
+    }
+
+    .thumb {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background:
+        linear-gradient(45deg, transparent 48%, rgba(185, 74, 66, 0.9) 49%, rgba(185, 74, 66, 0.9) 51%, transparent 52%),
+        linear-gradient(135deg, transparent 48%, rgba(53, 110, 155, 0.9) 49%, rgba(53, 110, 155, 0.9) 51%, transparent 52%),
+        repeating-linear-gradient(0deg, transparent 0 10px, rgba(43, 41, 36, 0.16) 10px 11px),
+        repeating-linear-gradient(90deg, transparent 0 10px, rgba(43, 41, 36, 0.16) 10px 11px),
+        var(--paper);
+    }
+
+    .canvas-copy {
+      min-width: 0;
+    }
+
+    .canvas-copy strong {
+      display: block;
+      overflow: hidden;
+      font-size: 13px;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .canvas-copy span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .tool-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .tool-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 42px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .tool-button svg,
+    .icon-button svg {
+      width: 17px;
+      height: 17px;
+      stroke-width: 2;
+    }
+
+    .tool-button.active,
+    .swatch.active,
+    .chip.active {
+      border-color: var(--active);
+      color: var(--active);
+      background: rgba(62, 111, 143, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(62, 111, 143, 0.1);
+    }
+
+    .swatches {
+      display: inline-flex;
+      gap: 7px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--paper);
+    }
+
+    .swatch {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .swatch::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 999px;
+      background: var(--color);
+      box-shadow: 0 0 0 1px rgba(43, 41, 36, 0.15);
+    }
+
+    .stage {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      padding: 20px;
+      border-radius: 8px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(255, 249, 238, 0.88), rgba(255, 249, 238, 0) 42%),
+        linear-gradient(135deg, rgba(117, 111, 99, 0.08), rgba(117, 111, 99, 0.01));
+    }
+
+    .paper-sheet {
+      width: min(74vh, 100%);
+      max-width: 650px;
+      aspect-ratio: 1;
+      padding: clamp(14px, 3.2vw, 34px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--paper);
+      box-shadow: 0 22px 60px rgba(43, 41, 36, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .grid-preview {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .settings {
+      min-width: 0;
+    }
+
+    .settings-body {
+      display: grid;
+      gap: 14px;
+      padding: 12px;
+      overflow: auto;
+    }
+
+    .section {
+      display: grid;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .segmented,
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      min-height: 38px;
+    }
+
+    .control-row label {
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .control-row small {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .stepper {
+      display: inline-grid;
+      grid-template-columns: 30px 36px 30px;
+      align-items: center;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .stepper button {
+      width: 30px;
+      height: 32px;
+      border: 0;
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .stepper span {
+      display: grid;
+      height: 32px;
+      place-items: center;
+      border-inline: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .color-input {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 118px;
+      height: 34px;
+      padding: 4px 8px 4px 4px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--paper);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .color-chip {
+      width: 24px;
+      height: 24px;
+      border: 1px solid rgba(43, 41, 36, 0.18);
+      border-radius: 5px;
+      background: var(--chip-color);
+    }
+
+    .export-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 38px;
+      border-radius: 7px;
+      cursor: pointer;
+      color: var(--panel);
+      border-color: var(--active);
+      background: var(--active);
+      font-weight: 750;
+    }
+
+    .export-button:hover {
+      color: var(--panel);
+      background: #345f7a;
+    }
+
+    .export-button svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 208px minmax(0, 1fr);
+      }
+
+      .settings {
+        grid-column: 1 / -1;
+      }
+
+      .settings-body {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .section {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+
+      .sidebar {
+        max-height: 216px;
+      }
+
+      .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .stage {
+        padding: 12px;
+      }
+
+      .settings-body {
+        grid-template-columns: 1fr;
+      }
+
+      .paper-sheet {
+        width: min(92vw, 560px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Study Notebook prototype">
+    <aside class="panel sidebar" aria-label="Canvas list">
+      <div class="topbar">
+        <div class="brand">
+          <h1>Study Notebook</h1>
+          <p>Origami grid memory</p>
+        </div>
+        <button class="icon-button" type="button" aria-label="New canvas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="canvas-list">
+        <button class="canvas-item active" type="button">
+          <span class="thumb" aria-hidden="true"></span>
+          <span class="canvas-copy">
+            <strong>Crane base drill</strong>
+            <span>8 x 8 · 24 marks</span>
+          </span>
+        </button>
+        <button class="canvas-item" type="button">
+          <span class="thumb" aria-hidden="true"></span>
+          <span class="canvas-copy">
+            <strong>Box pleat recall</strong>
+            <span>6 x 6 · 16 marks</span>
+          </span>
+        </button>
+        <button class="canvas-item" type="button">
+          <span class="thumb" aria-hidden="true"></span>
+          <span class="canvas-copy">
+            <strong>Diagonal warmup</strong>
+            <span>10 x 10 · 31 marks</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Notebook workspace">
+      <nav class="panel toolbar" aria-label="Toolbar">
+        <div class="tool-cluster" role="group" aria-label="Drawing tools">
+          <button class="tool-button active" type="button" data-toggle="tool" title="Brush">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="m18 3 3 3L9 18l-4 1 1-4Z"></path>
+              <path d="m15 6 3 3"></path>
+            </svg>
+            Brush
+          </button>
+          <button class="tool-button" type="button" data-toggle="tool" title="Cycle mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M17 2l4 4-4 4"></path>
+              <path d="M3 11V9a3 3 0 0 1 3-3h15"></path>
+              <path d="M7 22l-4-4 4-4"></path>
+              <path d="M21 13v2a3 3 0 0 1-3 3H3"></path>
+            </svg>
+            Cycle
+          </button>
+          <button class="tool-button" type="button" data-toggle="tool" title="Erase">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="m7 21-4-4L15 5a3 3 0 0 1 4 4L8 20"></path>
+              <path d="M14 6l4 4"></path>
+              <path d="M7 21h13"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="tool-cluster" aria-label="Color swatches">
+          <div class="swatches">
+            <button class="swatch active" type="button" data-toggle="swatch" style="--color: var(--black)" aria-label="Black"></button>
+            <button class="swatch" type="button" data-toggle="swatch" style="--color: var(--red)" aria-label="Red"></button>
+            <button class="swatch" type="button" data-toggle="swatch" style="--color: var(--blue)" aria-label="Blue"></button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="panel stage" aria-label="Grid preview">
+        <div class="paper-sheet">
+          <svg class="grid-preview" viewBox="0 0 640 640" role="img" aria-label="Origami grid with colored fold segments">
+            <rect x="32" y="32" width="576" height="576" fill="#F7F1E4" stroke="#CFC3AE" stroke-width="2"></rect>
+            <g stroke="#CFC3AE" stroke-width="1.4">
+              <path d="M104 32v576M176 32v576M248 32v576M320 32v576M392 32v576M464 32v576M536 32v576"></path>
+              <path d="M32 104h576M32 176h576M32 248h576M32 320h576M32 392h576M32 464h576M32 536h576"></path>
+            </g>
+            <g stroke="#D9CFBD" stroke-width="1.1">
+              <path d="M32 32l72 72M104 32l72 72M176 32l72 72M248 32l72 72M320 32l72 72M392 32l72 72M464 32l72 72M536 32l72 72"></path>
+              <path d="M32 104l72 72M104 104l72 72M176 104l72 72M248 104l72 72M320 104l72 72M392 104l72 72M464 104l72 72M536 104l72 72"></path>
+              <path d="M32 176l72 72M104 176l72 72M176 176l72 72M248 176l72 72M320 176l72 72M392 176l72 72M464 176l72 72M536 176l72 72"></path>
+              <path d="M32 248l72 72M104 248l72 72M176 248l72 72M248 248l72 72M320 248l72 72M392 248l72 72M464 248l72 72M536 248l72 72"></path>
+              <path d="M32 320l72 72M104 320l72 72M176 320l72 72M248 320l72 72M320 320l72 72M392 320l72 72M464 320l72 72M536 320l72 72"></path>
+              <path d="M32 392l72 72M104 392l72 72M176 392l72 72M248 392l72 72M320 392l72 72M392 392l72 72M464 392l72 72M536 392l72 72"></path>
+              <path d="M32 464l72 72M104 464l72 72M176 464l72 72M248 464l72 72M320 464l72 72M392 464l72 72M464 464l72 72M536 464l72 72"></path>
+              <path d="M32 536l72 72M104 536l72 72M176 536l72 72M248 536l72 72M320 536l72 72M392 536l72 72M464 536l72 72M536 536l72 72"></path>
+              <path d="M104 32 32 104M176 32 104 104M248 32 176 104M320 32 248 104M392 32 320 104M464 32 392 104M536 32 464 104M608 32 536 104"></path>
+              <path d="M104 104 32 176M176 104 104 176M248 104 176 176M320 104 248 176M392 104 320 176M464 104 392 176M536 104 464 176M608 104 536 176"></path>
+              <path d="M104 176 32 248M176 176 104 248M248 176 176 248M320 176 248 248M392 176 320 248M464 176 392 248M536 176 464 248M608 176 536 248"></path>
+              <path d="M104 248 32 320M176 248 104 320M248 248 176 320M320 248 248 320M392 248 320 320M464 248 392 320M536 248 464 320M608 248 536 320"></path>
+              <path d="M104 320 32 392M176 320 104 392M248 320 176 392M320 320 248 392M392 320 320 392M464 320 392 392M536 320 464 392M608 320 536 392"></path>
+              <path d="M104 392 32 464M176 392 104 464M248 392 176 464M320 392 248 464M392 392 320 464M464 392 392 464M536 392 464 464M608 392 536 464"></path>
+              <path d="M104 464 32 536M176 464 104 536M248 464 176 536M320 464 248 536M392 464 320 536M464 464 392 536M536 464 464 536M608 464 536 536"></path>
+              <path d="M104 536 32 608M176 536 104 608M248 536 176 608M320 536 248 608M392 536 320 608M464 536 392 608M536 536 464 608M608 536 536 608"></path>
+            </g>
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M104 104h144v72h72v72h72" stroke="#1F1F1C" stroke-width="7"></path>
+              <path d="M176 464h216v72h144" stroke="#1F1F1C" stroke-width="7"></path>
+              <path d="M104 536 248 392 320 464 464 320" stroke="#B94A42" stroke-width="7"></path>
+              <path d="M176 176 320 320 464 176 536 248" stroke="#B94A42" stroke-width="7"></path>
+              <path d="M104 320h144l72-72h144" stroke="#356E9B" stroke-width="7"></path>
+              <path d="M392 104v144l72 72v144" stroke="#356E9B" stroke-width="7"></path>
+              <path d="M248 104v144M104 392h216" stroke="#1F1F1C" stroke-width="5"></path>
+              <path d="M536 104 392 248M248 536 392 392" stroke="#B94A42" stroke-width="5"></path>
+              <path d="M536 392H392l-72 72" stroke="#356E9B" stroke-width="5"></path>
+            </g>
+            <g fill="#FFF9EE" stroke="#2B2924" stroke-width="2">
+              <circle cx="104" cy="104" r="7"></circle>
+              <circle cx="392" cy="248" r="7"></circle>
+              <circle cx="464" cy="320" r="7"></circle>
+              <circle cx="176" cy="464" r="7"></circle>
+              <circle cx="536" cy="392" r="7"></circle>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel settings" aria-label="Settings">
+      <div class="topbar">
+        <div class="brand">
+          <h1>Settings</h1>
+          <p>Grid, paper, export</p>
+        </div>
+        <button class="icon-button" type="button" aria-label="Reset view">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+            <path d="M3 3v6h6"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="settings-body">
+        <section class="section">
+          <div class="section-title">Mode <span>Active</span></div>
+          <div class="segmented" role="group" aria-label="Brush mode">
+            <button class="chip active" type="button" data-toggle="mode">Line</button>
+            <button class="chip" type="button" data-toggle="mode">Mountain</button>
+            <button class="chip" type="button" data-toggle="mode">Valley</button>
+            <button class="chip" type="button" data-toggle="mode">Node</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">Grid</div>
+          <div class="control-row">
+            <label>Columns <small>Square cell layout</small></label>
+            <div class="stepper" aria-label="Columns">
+              <button type="button">-</button>
+              <span>8</span>
+              <button type="button">+</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <label>Rows <small>Locked to columns</small></label>
+            <div class="stepper" aria-label="Rows">
+              <button type="button">-</button>
+              <span>8</span>
+              <button type="button">+</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <label>Diagonals <small>Show fold memory lanes</small></label>
+            <button class="chip active" type="button" data-toggle-self>On</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">Color</div>
+          <div class="control-row">
+            <label>Paper <small>Notebook sheet</small></label>
+            <span class="color-input"><span class="color-chip" style="--chip-color: #F7F1E4"></span>#F7F1E4</span>
+          </div>
+          <div class="control-row">
+            <label>Background <small>Desk surface</small></label>
+            <span class="color-input"><span class="color-chip" style="--chip-color: #ECE3D3"></span>#ECE3D3</span>
+          </div>
+          <div class="chips" aria-label="Paper presets">
+            <button class="chip active" type="button" data-toggle="paper">Warm</button>
+            <button class="chip" type="button" data-toggle="paper">Plain</button>
+            <button class="chip" type="button" data-toggle="paper">Dim</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">Export</div>
+          <button class="export-button" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <path d="M7 10l5 5 5-5"></path>
+              <path d="M12 15V3"></path>
+            </svg>
+            Export SVG
+          </button>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    document.querySelectorAll("[data-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const group = button.dataset.toggle;
+        document.querySelectorAll(`[data-toggle="${group}"]`).forEach((item) => {
+          item.classList.toggle("active", item === button);
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-toggle-self]").forEach((button) => {
+      button.addEventListener("click", () => {
+        button.classList.toggle("active");
+        button.textContent = button.classList.contains("active") ? "On" : "Off";
+      });
+    });
+
+    document.querySelectorAll(".canvas-item").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".canvas-item").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>

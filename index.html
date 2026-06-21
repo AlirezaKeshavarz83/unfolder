@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A browser-only origami grid memorization tool.">
+  <title>Unfolder</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="panel sidebar" aria-label="Canvases">
+      <header class="panel-header">
+        <div>
+          <h1>Unfolder</h1>
+          <p>Origami memory grids</p>
+        </div>
+        <button class="icon-button" id="newCanvasButton" type="button" title="New canvas" aria-label="New canvas">
+          <span aria-hidden="true">+</span>
+        </button>
+      </header>
+
+      <div class="canvas-list" id="canvasList"></div>
+
+      <footer class="sidebar-footer">
+        <button class="text-button" id="duplicateCanvasButton" type="button">Duplicate</button>
+        <button class="text-button danger" id="deleteCanvasButton" type="button">Delete</button>
+      </footer>
+    </aside>
+
+    <main class="workspace">
+      <section class="panel toolbar" aria-label="Drawing tools">
+        <div class="toolbar-group">
+          <div class="segmented" role="group" aria-label="Edit mode">
+            <button class="segment-button active" data-mode="brush" type="button">Brush</button>
+            <button class="segment-button" data-mode="cycle" type="button">Cycle</button>
+          </div>
+
+          <div class="swatch-group" role="group" aria-label="Brush color">
+            <button class="swatch active" data-color="black" type="button" title="Black neutral" aria-label="Black neutral"></button>
+            <button class="swatch red" data-color="red" type="button" title="Red fold" aria-label="Red fold"></button>
+            <button class="swatch blue" data-color="blue" type="button" title="Blue fold" aria-label="Blue fold"></button>
+          </div>
+
+          <label class="black-toggle" title="Show black lines" aria-label="Show black lines">
+            <input id="toggleBlackInput" type="checkbox" checked>
+            <span class="black-toggle-icon" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="toolbar-group canvas-name-group">
+          <label class="field name-field">
+            <span>Name</span>
+            <input id="canvasNameInput" type="text" maxlength="48" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="toolbar-group">
+          <button class="text-button primary" id="exportButton" type="button">Export PNG</button>
+        </div>
+      </section>
+
+      <section class="paper-stage panel" aria-label="Origami paper editor">
+        <div class="stage-meta">
+          <strong id="stageTitle">Untitled</strong>
+          <span id="stageDetails">8 x 8 grid</span>
+        </div>
+        <div class="svg-wrap" id="svgWrap">
+          <svg id="paperSvg" role="img" aria-label="Editable origami grid"></svg>
+        </div>
+      </section>
+    </main>
+
+    <aside class="panel settings" aria-label="Settings">
+      <header class="panel-header compact">
+        <div>
+          <h2>Settings</h2>
+          <p>Stored with this canvas</p>
+        </div>
+      </header>
+
+      <div class="settings-body">
+        <section class="setting-block">
+          <h3>Grid</h3>
+          <div class="number-grid">
+            <label class="field">
+              <span>Rows</span>
+              <input id="rowsInput" type="number" min="1" max="40" step="1">
+            </label>
+            <label class="field">
+              <span>Columns</span>
+              <input id="colsInput" type="number" min="1" max="40" step="1">
+            </label>
+          </div>
+        </section>
+
+        <section class="setting-block">
+          <h3>Colors</h3>
+          <label class="color-field">
+            <span>Paper</span>
+            <input id="paperColorInput" type="color">
+          </label>
+          <label class="color-field">
+            <span>Background</span>
+            <input id="bgColorInput" type="color">
+          </label>
+        </section>
+
+        <section class="setting-block">
+          <h3>Mode Notes</h3>
+          <p class="note" id="modeNote">Brush mode paints the selected color onto clicked segments.</p>
+        </section>
+
+        <section class="setting-block stats-block">
+          <h3>Segments</h3>
+          <dl class="stats">
+            <div><dt>Horizontal</dt><dd id="horizontalCount">0</dd></div>
+            <div><dt>Vertical</dt><dd id="verticalCount">0</dd></div>
+            <div><dt>Diagonals</dt><dd id="diagonalCount">0</dd></div>
+          </dl>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
